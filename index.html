@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HTK Wallet Verification</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--card:#f3f4f6;--accent:#1f7a4d}
+@media (prefers-color-scheme:dark){:root{--bg:#111;--fg:#f0f0f0;--card:#1e1e1e;--accent:#3fb97b}}
+body{margin:0;padding:20px;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif;max-width:560px;margin-inline:auto}
+pre{background:var(--card);padding:12px;border-radius:10px;white-space:pre-wrap;word-break:break-all;font-size:13px}
+button{width:100%;padding:14px;margin:8px 0;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:16px}
+.warn{background:var(--card);border-radius:10px;padding:10px;font-size:14px}
+</style></head><body>
+<h2>🔑 Health Train Key</h2>
+<p>Sign this message with your wallet. Signing is free: no transaction, no fees.</p>
+<pre id="msg">…</pre>
+<button id="go">Connect wallet &amp; sign</button>
+<p id="status"></p>
+<pre id="sig" hidden></pre>
+<button id="copy" hidden>Copy signature</button>
+<p class="warn">⚠️ Only sign the message shown above. Never share your seed phrase or private key.<br>
+If nothing happens, open this page inside your wallet’s browser (MetaMask, Trust Wallet, Rabby…).</p>
+<script>
+(function(){
+  var msg = new URLSearchParams(location.search).get('m') || '';
+  var $ = function(id){return document.getElementById(id)};
+  $('msg').textContent = msg || 'No message found. Go back to the bot and tap the button again.';
+  $('go').onclick = async function(){
+    if(!msg){return}
+    if(!window.ethereum){$('status').textContent='No wallet found. Open this page in your wallet’s browser.';return}
+    try{
+      var accounts = await window.ethereum.request({method:'eth_requestAccounts'});
+      var hex = '0x' + Array.from(new TextEncoder().encode(msg)).map(function(b){return b.toString(16).padStart(2,'0')}).join('');
+      var sig = await window.ethereum.request({method:'personal_sign',params:[hex,accounts[0]]});
+      $('sig').textContent = sig; $('sig').hidden = false; $('copy').hidden = false;
+      $('status').textContent = 'Done. Copy the signature and paste it in the Telegram bot.';
+    }catch(e){$('status').textContent = 'Cancelled or failed: ' + (e && e.message ? e.message : e)}
+  };
+  $('copy').onclick = function(){
+    var s = $('sig').textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(s) : Promise.reject()).then(
+      function(){$('copy').textContent='Copied ✓'},
+      function(){var r=document.createRange();r.selectNode($('sig'));var x=getSelection();x.removeAllRanges();x.addRange(r)});
+  };
+})();
+</script></body></html>
